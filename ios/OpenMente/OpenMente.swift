@@ -48,6 +48,9 @@ struct UpNext: View {
                         Spacer()
                         Text("Sample classes").font(.caption).foregroundStyle(Theme.muted)
                     }
+                    #if DEBUG && targetEnvironment(simulator)
+                    LocalRelay()
+                    #endif
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Up next").font(.title.bold()).tracking(-0.42).accessibilityAddTraits(.isHeader)
                         Text("The next lesson in each of your courses.").font(.callout).foregroundStyle(Theme.muted)

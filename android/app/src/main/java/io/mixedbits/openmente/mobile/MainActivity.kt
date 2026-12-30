@@ -64,6 +64,7 @@ private fun OpenMente() {
                         Text("OpenMente", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.samples), fontSize = 12.sp, color = colorResource(R.color.muted))
                     }
+                    LocalRelay()
                     Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.up_next), Modifier.semantics { heading() },
                             fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = (-0.42).sp)
