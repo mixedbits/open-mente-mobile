@@ -31,7 +31,10 @@ private final class SimulatorTrust: NSObject, URLSessionTaskDelegate {
 }
 
 struct LocalRelay: View {
+    @Binding var preview: Lesson?
+    @Binding var library: Data?
     @State private var status = "Checking relay…"
+    @State private var pairing = false
     @State private var attempt = 0
 
     var body: some View {
@@ -41,15 +44,41 @@ struct LocalRelay: View {
                 Text(status)
             }.font(.footnote.weight(.medium)).foregroundStyle(Theme.link).frame(minHeight: 44)
         }
+        .disabled(pairing)
         .accessibilityHint("Check local relay again. Desktop pairing is separate.")
         .task(id: attempt) {
             status = "Checking relay…"
-            let result = await check()
+            #if LOCAL_CHANNEL
+            let dir = URL.cachesDirectory.path
+            if FileManager.default.fileExists(atPath: dir + "/simulator.pipe") {
+                pairing = true
+                defer { pairing = false }
+                status = "Pairing with local desktop…"
+                let bytes = await Task.detached { () -> Data? in
+                    let capacity = 1024 * 1024
+                    var buffer = [UInt8](repeating: 0, count: capacity)
+                    let count = om_simulator_library(dir, &buffer, capacity)
+                    return count > 0 ? Data(buffer.prefix(count)) : nil
+                }.value
+                if !Task.isCancelled {
+                    if let bytes, let object = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+                       object["version"] as? Int == 1, let rows = object["lessons"] as? [Any], !rows.isEmpty {
+                        library = bytes
+                        return
+                    }
+                    let lesson = bytes.flatMap { try? JSONDecoder().decode(Lesson.self, from: $0) }
+                    preview = lesson
+                    status = lesson == nil ? "Pairing failed · Sample classes" : "Received from local desktop"
+                }
+                return
+            }
+            #endif
+            let result = await Self.check()
             if !Task.isCancelled { status = result }
         }
     }
 
-    private func check() async -> String {
+    static func check() async -> String {
         let file = URL.cachesDirectory.appending(path: "simulator.der")
         guard let der = try? Data(contentsOf: file) else { return "Local relay not configured" }
         let config = URLSessionConfiguration.ephemeral

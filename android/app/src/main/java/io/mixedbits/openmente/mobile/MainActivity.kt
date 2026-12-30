@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Lesson(
+internal data class Lesson(
     val course: String, val title: String, val goal: String,
     val explanation: String, val question: String, val answer: String
 )
@@ -45,16 +45,29 @@ private fun sample(id: Int): Lesson {
 
 @Composable
 private fun OpenMente() {
-    val lessons = listOf(sample(R.array.systems), sample(R.array.calculus), sample(R.array.probability))
-    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    // Keep desktop content out of Android saved-state bundles.
+    var library by remember { mutableStateOf<ByteArray?>(null) }
+    var preview by remember { mutableStateOf<Lesson?>(null) }
+    val lessons = preview?.let { listOf(it) } ?: listOf(sample(R.array.systems), sample(R.array.calculus), sample(R.array.probability))
+    var selected by remember { mutableIntStateOf(-1) }
     var opened by rememberSaveable { mutableStateOf(booleanArrayOf(false, false, false)) }
+    if (library != null || preview != null) {
+        WatchDesktop {
+            selected = -1
+            library = null
+            preview = null
+            opened = BooleanArray(3)
+        }
+    }
     val homeScroll = rememberScrollState()
     val back = { selected = -1 }
     BackHandler(enabled = selected >= 0, onBack = back)
     Surface(Modifier.fillMaxSize(), color = colorResource(R.color.background),
         contentColor = colorResource(R.color.ink)) {
         Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            if (selected < 0) {
+            if (library != null) {
+                Library(library!!)
+            } else if (selected < 0) {
                 Column(Modifier.widthIn(max = 600.dp).verticalScroll(homeScroll).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -62,9 +75,9 @@ private fun OpenMente() {
                             Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
                         Spacer(Modifier.width(10.dp))
                         Text("OpenMente", Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.samples), fontSize = 12.sp, color = colorResource(R.color.muted))
+                        Text(if (preview == null) stringResource(R.string.samples) else "Desktop preview", fontSize = 12.sp, color = colorResource(R.color.muted))
                     }
-                    LocalRelay()
+                    LocalRelay(onLibrary = { library = it }) { preview = it; opened = BooleanArray(3) }
                     Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.up_next), Modifier.semantics { heading() },
                             fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = (-0.42).sp)

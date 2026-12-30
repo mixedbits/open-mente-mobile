@@ -11,3 +11,4 @@ build/
 *.keystore
 *.apk
 *.aab
+ios/OpenMente/Reader.html

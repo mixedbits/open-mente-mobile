@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct Lesson: Identifiable, Hashable {
+struct Lesson: Identifiable, Hashable, Decodable, Sendable {
     let course, title, goal, explanation, question, answer: String
     var id: String { title }
 
@@ -34,10 +34,40 @@ struct OpenMente: App {
 }
 
 struct UpNext: View {
+    @Environment(\.scenePhase) private var phase
+    @State private var preview: Lesson?
+    @State private var library: Data?
     @State private var opened: Set<Lesson.ID> = []
     @State private var path: [Lesson] = []
 
     var body: some View {
+        #if DEBUG && targetEnvironment(simulator) && LOCAL_CHANNEL
+        let active = library != nil || preview != nil
+        Group {
+            if let library { Library(data: library).background(Theme.background) }
+            else { home }
+        }
+        .opacity(active && phase != .active ? 0 : 1)
+        .task(id: active) {
+            while active && !Task.isCancelled {
+                let status = await LocalRelay.check()
+                if Task.isCancelled { return }
+                if status != "Local relay reachable" {
+                    path = []
+                    opened = []
+                    library = nil
+                    preview = nil
+                    return
+                }
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
+        #else
+        home
+        #endif
+    }
+
+    private var home: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -46,16 +76,16 @@ struct UpNext: View {
                             .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
                         Text("OpenMente").font(.subheadline.weight(.semibold))
                         Spacer()
-                        Text("Sample classes").font(.caption).foregroundStyle(Theme.muted)
+                        Text(preview == nil ? "Sample classes" : "Desktop preview").font(.caption).foregroundStyle(Theme.muted)
                     }
                     #if DEBUG && targetEnvironment(simulator)
-                    LocalRelay()
+                    LocalRelay(preview: $preview, library: $library)
                     #endif
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Up next").font(.title.bold()).tracking(-0.42).accessibilityAddTraits(.isHeader)
                         Text("The next lesson in each of your courses.").font(.callout).foregroundStyle(Theme.muted)
                     }.padding(.vertical, 6)
-                    ForEach(Lesson.samples) { lesson in
+                    ForEach(preview.map { [$0] } ?? Lesson.samples) { lesson in
                         Button {
                             opened.insert(lesson.id)
                             path.append(lesson)

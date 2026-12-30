@@ -13,4 +13,4 @@ The app opens the same three sample classes as iOS. Tap a card to read the lesso
 
 Run `python3 scripts/theme.py` from the repository root with a sibling OpenMente desktop checkout to regenerate colors for both platforms. The logo and its notices are shared with the iOS sample.
 
-This build uses local examples. It has no network permission, desktop pairing or saved learner progress.
+Debug builds can check a loopback relay. Follow the [local desktop preview](../README.md#local-desktop-preview) to include the Rust library and pair an emulator. Release builds omit the bridge.

@@ -26,3 +26,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
 }
+
+providers.gradleProperty("localChannel").orNull?.let { directory ->
+    android.sourceSets["debug"].jniLibs.srcDir(directory)
+    android.sourceSets["debug"].assets.srcDir(layout.buildDirectory.dir("reader").get().asFile)
+}
