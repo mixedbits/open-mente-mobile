@@ -1,0 +1,35 @@
+<resources>
+    <string name="samples">Sample classes</string>
+    <string name="up_next">Up next</string>
+    <string name="intro">The next lesson in each of your courses.</string>
+    <string name="start">Start lesson</string>
+    <string name="resume">Continue lesson</string>
+    <string name="lesson">Lesson</string>
+    <string name="check">Check your understanding</string>
+    <string name="reveal">Show explanation</string>
+    <string name="hide">Hide explanation</string>
+    <string-array name="systems">
+        <item>Designing Data-Intensive Applications</item>
+        <item>Trade-offs in data systems</item>
+        <item>Explain how replication affects read latency and data freshness.</item>
+        <item>A reader in Tokyo requests a profile stored in London. A nearby copy can serve the page faster, but a change made in London takes time to reach Tokyo. During that gap, the reader might see an older profile.</item>
+        <item>Where would you send a reader immediately after they change their profile?</item>
+        <item>Send the next read to the server that accepted the change, or wait until the nearby copy has caught up.</item>
+    </string-array>
+    <string-array name="calculus">
+        <item>Calculus</item>
+        <item>The slope at a point</item>
+        <item>Use a pair of points on a curve to estimate its slope at a single point.</item>
+        <item>On the curve y = x², the points (2, 4) and (3, 9) give a slope of 5. Move the second point to (2.1, 4.41) and the slope drops to 4.1.</item>
+        <item>What happens as the second point gets closer to the first?</item>
+        <item>The slope approaches 4. That is the slope of the tangent at x = 2.</item>
+    </string-array>
+    <string-array name="probability">
+        <item>Probability</item>
+        <item>Independent events</item>
+        <item>Calculate the probability of two independent events happening together.</item>
+        <item>A fair coin has a one-half chance of landing heads. A fair die has a one-sixth chance of showing a six. The coin does not affect the die.</item>
+        <item>What is the chance of getting both heads and a six?</item>
+        <item>One out of twelve. Multiply one-half by one-sixth.</item>
+    </string-array>
+</resources>
