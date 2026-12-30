@@ -43,15 +43,25 @@ for (const engine of [chromium, webkit]) {
       }),
     );
     await page.locator("figure svg").first().waitFor();
+    await page.getByRole("button", { name: "Expand" }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal((await page.locator(".katex math").count()) > 0, true);
     assert.equal(await page.evaluate(() => window.injected), undefined);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.locator("summary").click();
     await page.getByText("Back", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Contents" }).click();
+    await page.locator(".toc button:focus").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("nav button[aria-expanded=false]:focus").waitFor();
+    await page.keyboard.press("Enter");
     await page.locator(".toc button").last().click();
     await page.waitForFunction(() => window.scrollY > 0);
     await page.locator("nav button").first().click();
-    await page.getByText("Continue reading", { exact: false }).click();
+    await page.locator(".card:focus").waitFor();
+    await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.scrollY > 0);
     await page.locator("nav button").first().click();
     await page.locator(".card").waitFor();

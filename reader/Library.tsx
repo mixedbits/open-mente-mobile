@@ -29,6 +29,13 @@ const stages: Record<string, string> = {
   practice: "Practice",
   wrapup: "Wrap-up",
 };
+function focusAt(target: Element | null | undefined, scroll = true) {
+  if (!(target instanceof HTMLElement)) return;
+  if (!target.matches("button")) target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  if (scroll) target.scrollIntoView();
+}
+
 function Library() {
   const [selected, select] = useState<Entry | null>(null);
   const [group, filter] = useState(-1);
@@ -36,13 +43,38 @@ function Library() {
   const [position, save] = useState(0);
   const progress = useRef(new Map<Entry, number>());
   const [contents, showContents] = useState(false);
+  const lastCard = useRef<number | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!contents) return;
+    focusAt(document.querySelector(".toc button"), false);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        showContents(false);
+        menuButton.current?.focus();
+      }
+    };
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest("nav")) showContents(false);
+    };
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [contents]);
   const meter = useRef<HTMLProgressElement>(null);
   useLayoutEffect(() => {
     document.title = selected ? "Lesson" : "My classes";
     window.scrollTo(0, selected ? (progress.current.get(selected) ?? 0) : position);
-    if (!selected) return;
+    if (!selected) {
+      if (lastCard.current !== null) focusAt(document.getElementById("lesson-" + lastCard.current), false);
+      return;
+    }
+    focusAt(document.querySelector("article h1"), false);
     if (selected.step === "check" && !progress.current.has(selected)) {
-      document.getElementById("questions")?.scrollIntoView();
+      focusAt(document.querySelector("#questions h2"));
     }
     const update = () => {
       if (meter.current)
@@ -63,6 +95,7 @@ function Library() {
       showContents(false);
       return;
     }
+    lastCard.current = rows.indexOf(selected);
     progress.current.set(selected, window.scrollY);
     select(null);
   }
@@ -100,6 +133,7 @@ function Library() {
         {visible.map((r) => (
           <button
             className="card"
+            id={"lesson-" + rows.indexOf(r)}
             key={rows.indexOf(r)}
             onClick={() => {
               save(window.scrollY);
@@ -131,12 +165,17 @@ function Library() {
     <article>
       <nav>
         <button onClick={leave}>‹ {contents ? "Lesson" : "My classes"}</button>
-        <button aria-expanded={contents} onClick={() => showContents(!contents)}>
+        <button
+          ref={menuButton}
+          aria-expanded={contents}
+          aria-controls={contents ? "contents" : undefined}
+          onClick={() => showContents(!contents)}
+        >
           Contents
         </button>
         <progress aria-label="Reading position" ref={meter} max={1} />
         {contents && (
-          <div className="toc">
+          <div className="toc" id="contents">
             {[
               ["Overview", "h1"],
               ...l.sections.map((s) => [s.heading, ".lesson-section"]),
@@ -153,7 +192,7 @@ function Library() {
                     i > 0 && i <= l.sections.length
                       ? document.querySelectorAll(".lesson-section")[i - 1]
                       : document.querySelector(selector!);
-                  target?.scrollIntoView();
+                  focusAt(target?.querySelector("h2") ?? target);
                 }}
               >
                 <InlineText text={heading!} />
