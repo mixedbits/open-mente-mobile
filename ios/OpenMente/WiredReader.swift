@@ -8,11 +8,16 @@ struct WiredReader: View {
     @State private var status = "Connecting to your Mac…"
 
     @State private var ready = false
+    @State private var session = WiredSession()
 
     var body: some View {
         Group {
             if let data {
                 Library(data: data) { ready = true }
+                    .opacity(session.visible ? 1 : 0)
+                    .allowsHitTesting(session.visible)
+                    .accessibilityHidden(!session.visible)
+                    .overlay { if !session.visible { ProgressView("Checking USB connection…") } }
             } else {
                 VStack(spacing: 16) {
                     Image("Logo").resizable().frame(width: 52, height: 52)
@@ -25,7 +30,7 @@ struct WiredReader: View {
         .background(Theme.background)
         .opacity(phase == .active ? 1 : 0)
         .onChange(of: phase) { _, state in
-            if state == .background { data = nil }
+            if state != .active { session.hide() }
         }
         .task {
             guard let bytes = await Task.detached(operation: Self.receive).value,
@@ -49,11 +54,24 @@ struct WiredReader: View {
                 status = "Reader unavailable. Reconnect from your Mac."
                 return
             }
+            let clock = ContinuousClock()
+            let start = clock.now
             while !Task.isCancelled && data != nil {
-                let active = await Task.detached { om_usb_active() }.value
-                if !active { data = nil; return }
+                if session.expired(at: start.duration(to: clock.now)) { break }
+                if UIApplication.shared.applicationState != .active {
+                    try? await Task.sleep(for: .milliseconds(150))
+                    continue
+                }
+                let probe = session.generation
+                let connected = await Task.detached { om_usb_active() }.value
+                guard !Task.isCancelled, probe == session.generation,
+                      UIApplication.shared.applicationState == .active else { continue }
+                session.verify(probe, at: start.duration(to: clock.now), connected: connected)
+                if !session.visible { break }
                 try? await Task.sleep(for: .seconds(2))
             }
+            session.hide()
+            data = nil
         }
     }
 

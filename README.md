@@ -94,4 +94,12 @@ cd ../mente-relay
 OM_LOCAL_CARD=lessons npm run dev -- "iphone:$IPHONE_UDID"
 ```
 
-Repeat the last command to reconnect. The preview stays read-only, requires the foreground and clears on background or a failed connection check. Launching from the icon shows samples. This workflow has no Wi-Fi listener or saved phone credentials.
+Repeat the last command to reconnect. Only the USB debug build includes this read-only preview. Switching away hides the reader in memory. Return within a minute of the last successful probe to resume in place after a fresh connection check. Failure or expiry clears the view when the app runs again. Launching from the icon shows samples. This workflow has no Wi-Fi listener or saved phone credentials.
+
+For local development, set `BUILD_ONLY=1` to skip installation. Test the session state without a device using the following commands.
+
+```sh
+mkdir -p ios/DerivedData
+xcrun swiftc -D DEBUG -D USB_SESSION_TEST ios/OpenMente/WiredSession.swift scripts/test-wired.swift -o ios/DerivedData/test-wired
+ios/DerivedData/test-wired
+```

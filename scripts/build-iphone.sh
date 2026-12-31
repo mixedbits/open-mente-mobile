@@ -13,4 +13,5 @@ xcodebuild -quiet -project ios/OpenMente.xcodeproj -scheme OpenMente -configurat
     SWIFT_ACTIVE_COMPILATION_CONDITIONS="DEBUG USB_CHANNEL" \
     SWIFT_OBJC_BRIDGING_HEADER="$PWD/ios/WiredBridge.h" \
     OTHER_LDFLAGS="\"$relay/target/aarch64-apple-ios/release/libmenterelay_simulator.a\"" build
+if [ "${BUILD_ONLY:-0}" = 1 ]; then exit 0; fi
 xcrun devicectl device install app --device "$1" ios/DerivedData/DeviceTest/Build/Products/Debug-iphoneos/OpenMente.app
