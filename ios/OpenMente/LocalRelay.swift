@@ -50,14 +50,22 @@ struct LocalRelay: View {
             status = "Checking relay…"
             #if LOCAL_CHANNEL
             let dir = URL.cachesDirectory.path
-            if FileManager.default.fileExists(atPath: dir + "/simulator.pipe") {
+            let modeURL = URL.cachesDirectory.appending(path: "simulator.mode")
+            let mode = (try? String(contentsOf: modeURL, encoding: .utf8)) ?? "once"
+            let scan = FileManager.default.fileExists(atPath: dir + "/simulator.pipe")
+            if scan || mode == "return" {
                 pairing = true
                 defer { pairing = false }
-                status = "Pairing with local desktop…"
+                status = mode == "return" ? "Reconnecting to desktop…" : "Pairing with local desktop…"
                 let bytes = await Task.detached { () -> Data? in
                     let capacity = 1024 * 1024
                     var buffer = [UInt8](repeating: 0, count: capacity)
-                    let count = om_simulator_library(dir, &buffer, capacity)
+                    if mode == "remember" {
+                        guard scan, (try? "return".write(to: modeURL, atomically: true, encoding: .utf8)) != nil else { return nil }
+                    }
+                    guard var seed = try? SimulatorIdentity.seed(mode) else { return nil }
+                    defer { _ = seed.withUnsafeMutableBytes { $0.initializeMemory(as: UInt8.self, repeating: 0) } }
+                    let count = seed.withUnsafeBufferPointer { om_simulator_snapshot(dir, &buffer, capacity, $0.baseAddress, $0.count) }
                     return count > 0 ? Data(buffer.prefix(count)) : nil
                 }.value
                 if !Task.isCancelled {
@@ -68,7 +76,9 @@ struct LocalRelay: View {
                     }
                     let lesson = bytes.flatMap { try? JSONDecoder().decode(Lesson.self, from: $0) }
                     preview = lesson
-                    status = lesson == nil ? "Pairing failed · Sample classes" : "Received from local desktop"
+                    let source = try? String(contentsOf: URL.cachesDirectory.appending(path: "simulator.source"), encoding: .utf8)
+                    status = lesson == nil ? "Desktop unavailable · Retry or pair again" :
+                        (source == "desktop" ? "Desktop review card" : "Sample lesson · Local relay")
                 }
                 return
             }

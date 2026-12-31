@@ -19,11 +19,14 @@ import kotlinx.coroutines.withContext
 
 private object NativeRelay {
     init { System.loadLibrary("menterelay_simulator") }
-    external fun fetch(directory: String): ByteArray?
+    external fun library(directory: String, seed: ByteArray): ByteArray?
 }
 
-private fun preview(directory: File): Pair<ByteArray?,Lesson?>? = try {
-    NativeRelay.fetch(directory.path)?.let {
+private fun preview(directory: File, privateDir: File, mode: String): Pair<ByteArray?,Lesson?>? = try {
+    if (mode == "remember") File(directory, "simulator.mode").writeText("return")
+    val seed = SimulatorIdentity.seed(mode, privateDir)
+    val bytes = try { NativeRelay.library(directory.path, seed) } finally { seed.fill(0) }
+    bytes?.let {
         val json = org.json.JSONObject(String(it, Charsets.UTF_8))
         if (json.optInt("version") == 1 && json.getJSONArray("lessons").length() > 0)
             return@let Pair(it, null)
@@ -36,20 +39,27 @@ private fun preview(directory: File): Pair<ByteArray?,Lesson?>? = try {
 internal fun LocalRelay(onLibrary: (ByteArray) -> Unit, onPreview: (Lesson) -> Unit) {
     val file = File(LocalContext.current.cacheDir, "simulator.der")
     var pairing by remember { mutableStateOf(false) }
+    val privateDir = LocalContext.current.noBackupFilesDir
     var attempt by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Checking relay…") }
     LaunchedEffect(attempt) {
         status = "Checking relay…"
         val directory = file.parentFile
-        if (directory != null && File(directory, "simulator.pipe").exists()) {
+        val mode = runCatching { File(directory, "simulator.mode").readText() }.getOrDefault("once")
+        if (directory != null && (File(directory, "simulator.pipe").exists() || mode == "return")) {
             pairing = true
-            status = "Pairing with local desktop…"
-            val result = withContext(Dispatchers.IO) { preview(directory) }
+            status = if (mode == "return") "Reconnecting to desktop…" else "Pairing with local desktop…"
+            val result = withContext(Dispatchers.IO) { preview(directory, privateDir, mode) }
             pairing = false
             result?.first?.let(onLibrary)
             val lesson = result?.second
             if (lesson != null) onPreview(lesson)
-            status = if (result == null) "Pairing failed · Sample classes" else "Received from local desktop"
+            val source = runCatching { File(directory, "simulator.source").readText() }.getOrNull()
+            status = when {
+                result == null -> "Desktop unavailable · Retry or pair again"
+                source == "desktop" -> "Desktop review card"
+                else -> "Sample lesson · Local relay"
+            }
             return@LaunchedEffect
         }
         status = withContext(Dispatchers.IO) {

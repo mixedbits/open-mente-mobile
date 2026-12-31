@@ -33,7 +33,7 @@ cd ../mente-relay
 npm run dev -- "ios:$IOS_ID" "android:$ANDROID_SERIAL"
 ```
 
-Each app should show **Received from local desktop** and **Matrices as linear maps**. Open the lesson and reveal the answer. By default this tests pairing and immediate reconnect with a synthetic in-memory desktop class. The installed desktop app, personal data and saved progress stay separate. Pairing is disposable. Stop with Ctrl+C and repeat the final command to provision a new invitation. The refresh button only checks reachability. If pairing fails, check the selected simulator, rebuild the debug app and restart the relay.
+Each app should show **Sample lesson · Local relay** and **Matrices as linear maps**. Open the lesson and reveal the answer. By default this tests pairing and immediate reconnect with a synthetic in-memory desktop class. The installed desktop app, personal data and saved progress stay separate. This command uses disposable pairing. Stop with Ctrl+C and repeat the final command to provision a new invitation. The refresh button only checks reachability. If pairing fails, check the selected simulator, rebuild the debug app and restart the relay.
 
 ### Read a full lesson
 
@@ -51,7 +51,25 @@ OM_LOCAL_CARD=lessons npm run dev -- "ios:$IOS_ID" "android:$ANDROID_SERIAL"
 
 Search classes and lesson titles, filter by class or open a lesson. **Contents** jumps to a section. The first open of a lesson at the desktop check step jumps to its questions. Returning to the list remembers your place in memory. Warm-ups, practice and wrap-up remain on desktop. The reader reuses the desktop Markdown, KaTeX and FigureFactory components. Images from private source documents, plugin activities, grading, progress updates and tutor conversations stay on desktop. For a single card use `OM_LOCAL_CARD=read-only`.
 
-Keep the launcher running. This is a one-time snapshot with a 1 MiB total limit. Larger libraries show an omitted lesson count. To refresh, stop and relaunch. A desktop watcher checks the selected learner every two seconds. The native apps check the pinned listener every three seconds and clear private views on disconnection. A brief switch between checks or app suspension can delay or prevent detection. Close the apps before sharing a simulator. This local test does not persist device trust.
+Keep the launcher running. This is a one-time snapshot with a 1 MiB total limit. Larger libraries show an omitted lesson count. To refresh, stop and relaunch. A desktop watcher checks the selected learner every two seconds. The native apps check the pinned listener every three seconds and clear private views on disconnection. A brief switch between checks or app suspension can delay or prevent detection. Close the apps before sharing a simulator. Use the opt-in commands below for persistent trust.
+
+### Remember local simulators
+
+Run the following commands from the sibling MenteRelay checkout on a private Mac with matching local debug builds. Start the simulators and confirm the selected learner first. The first command explicitly approves one installation per platform. Omit an unused target. To test against the synthetic single lesson, omit `OM_LOCAL_CARD=lessons` from both commands.
+
+```sh
+OM_LOCAL_CARD=lessons npm run dev -- --remember "ios:$IOS_ID" "android:$ANDROID_SERIAL"
+```
+
+Leave the launcher running. Close and reopen an approved app to fetch a new encrypted snapshot. After stopping the launcher with Ctrl+C, run this command in the same workspace to resume without entering device IDs.
+
+```sh
+OM_LOCAL_CARD=lessons npm run dev -- --resume
+```
+
+From a second terminal in the relay checkout, use `npm run dev -- --devices` to list approved platforms. Use `npm run dev -- --forget ios`, `--forget android` or `--forget all` to revoke access. Any change ends the current listener. Resume the remaining approvals. To replace or add an installation, forget the set and explicitly approve the intended set again. Use a new approval after reinstall, restore, a missing key or workspace changes. Concurrent trust edits fail closed. Retry after the other command finishes.
+
+The simulator pipe replaces scanning a QR code in this local workflow. macOS Keychain holds the approved public keys, target selection and learner binding. iOS uses a device-only Keychain item and a separate installation marker excluded from backup. Android wraps its signing seed with an Android Keystore AES-GCM key and stores the ciphertext in the no-backup directory. The relay Worker sees no private keys. New Noise keys, invitations and grants are generated for each transfer. The local launcher checks revocation every two seconds. Polling can miss brief changes and suspended apps may clear later. Stop testing before sharing a device. Physical-device pairing and production recovery remain separate work.
 
 ### Reader checks
 
