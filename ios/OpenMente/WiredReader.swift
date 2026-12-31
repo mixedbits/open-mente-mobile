@@ -10,6 +10,8 @@ struct WiredReader: View {
     @State private var ready = false
     @State private var session = WiredSession()
 
+    @State private var start = ContinuousClock.now
+
     var body: some View {
         Group {
             if let data {
@@ -31,6 +33,13 @@ struct WiredReader: View {
         .opacity(phase == .active ? 1 : 0)
         .onChange(of: phase) { _, state in
             if state != .active { session.hide() }
+        }
+        // This task must outlive a blocked native probe and invalidate its result.
+        .task(id: session.deadline) {
+            guard let deadline = session.deadline else { return }
+            do { try await ContinuousClock().sleep(until: start.advanced(by: deadline)) }
+            catch { return }
+            if !Task.isCancelled && session.expire(at: start.duration(to: .now)) { data = nil }
         }
         .task {
             guard let bytes = await Task.detached(operation: Self.receive).value,
@@ -55,7 +64,6 @@ struct WiredReader: View {
                 return
             }
             let clock = ContinuousClock()
-            let start = clock.now
             while !Task.isCancelled && data != nil {
                 if session.expired(at: start.duration(to: clock.now)) { break }
                 if UIApplication.shared.applicationState != .active {

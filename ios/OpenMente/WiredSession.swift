@@ -3,7 +3,7 @@
 struct WiredSession {
     private(set) var generation = 0
     private(set) var visible = false
-    private var lastCheck: Duration?
+    private(set) var deadline: Duration?
 
     mutating func hide() {
         generation += 1
@@ -11,14 +11,20 @@ struct WiredSession {
     }
 
     func expired(at now: Duration) -> Bool {
-        guard let lastCheck else { return false }
-        return now - lastCheck >= .seconds(60)
+        guard let deadline else { return false }
+        return now >= deadline
+    }
+
+    mutating func expire(at now: Duration) -> Bool {
+        guard expired(at: now) else { return false }
+        hide()
+        return true
     }
 
     mutating func verify(_ probe: Int, at now: Duration, connected: Bool) {
         guard generation == probe else { return }
         visible = connected && !expired(at: now)
-        if visible { lastCheck = now }
+        if visible { deadline = now + .seconds(60) }
     }
 }
 #endif
