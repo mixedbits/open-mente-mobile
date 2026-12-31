@@ -17,13 +17,41 @@ import javax.net.ssl.TrustManagerFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private object NativeRelay {
+    init { System.loadLibrary("menterelay_simulator") }
+    external fun fetch(directory: String): ByteArray?
+}
+
+private fun preview(directory: File): Pair<ByteArray?,Lesson?>? = try {
+    NativeRelay.fetch(directory.path)?.let {
+        val json = org.json.JSONObject(String(it, Charsets.UTF_8))
+        if (json.optInt("version") == 1 && json.getJSONArray("lessons").length() > 0)
+            return@let Pair(it, null)
+        Pair(null, Lesson(json.getString("course"), json.getString("title"), json.getString("goal"),
+            json.getString("explanation"), json.getString("question"), json.getString("answer")))
+    }
+} catch (_: LinkageError) { null } catch (_: Exception) { null }
+
 @Composable
-internal fun LocalRelay() {
+internal fun LocalRelay(onLibrary: (ByteArray) -> Unit, onPreview: (Lesson) -> Unit) {
     val file = File(LocalContext.current.cacheDir, "simulator.der")
+    var pairing by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Checking relay…") }
     LaunchedEffect(attempt) {
         status = "Checking relay…"
+        val directory = file.parentFile
+        if (directory != null && File(directory, "simulator.pipe").exists()) {
+            pairing = true
+            status = "Pairing with local desktop…"
+            val result = withContext(Dispatchers.IO) { preview(directory) }
+            pairing = false
+            result?.first?.let(onLibrary)
+            val lesson = result?.second
+            if (lesson != null) onPreview(lesson)
+            status = if (result == null) "Pairing failed · Sample classes" else "Received from local desktop"
+            return@LaunchedEffect
+        }
         status = withContext(Dispatchers.IO) {
             when {
                 !file.isFile -> "Local relay not configured"
@@ -32,7 +60,7 @@ internal fun LocalRelay() {
             }
         }
     }
-    TextButton(onClick = { attempt++ }) {
+    TextButton(enabled = !pairing, onClick = { attempt++ }) {
         Text("↻  $status", color = colorResource(R.color.link))
     }
 }
@@ -63,4 +91,15 @@ private fun reachable(file: File): Boolean = try {
     }
 } catch (_: Exception) {
     false
+}
+
+@Composable
+internal fun WatchDesktop(onEnd: () -> Unit) {
+    val file = File(LocalContext.current.cacheDir, "simulator.der")
+    LaunchedEffect(file) {
+        while (withContext(Dispatchers.IO) { reachable(file) }) {
+            kotlinx.coroutines.delay(3000)
+        }
+        onEnd()
+    }
 }
