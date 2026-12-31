@@ -82,3 +82,24 @@ node reader/test.mjs
 ```
 
 For an authorized private test, `OM_LOCAL_CARD=lessons node reader/check-local.mjs` opens each exported lesson offline in both engines and reports only counts. No course titles or screenshots are saved.
+
+### USB iPhone debug reader
+
+Use matching sibling checkouts of mente-relay and open-mente with desktop web dependencies installed. Set IPHONE_UDID to the physical phone UDID from Xcode and TEAM_ID to the signing team with a working development profile. Pair and unlock the iPhone, enable Developer Mode and keep the cable connected.
+
+```sh
+rustup target add aarch64-apple-ios
+scripts/build-iphone.sh "$IPHONE_UDID" "$TEAM_ID"
+cd ../mente-relay
+OM_LOCAL_CARD=lessons npm run dev -- "iphone:$IPHONE_UDID"
+```
+
+Repeat the last command to reconnect. Only the USB debug build includes this read-only preview. Switching away hides the reader in memory. Return within a minute of the last successful probe to resume in place after a fresh connection check. Failure or expiry clears the view when the app runs again. Launching from the icon shows samples. This workflow has no Wi-Fi listener or saved phone credentials.
+
+For local development, set `BUILD_ONLY=1` to skip installation. Test the session state without a device using the following commands.
+
+```sh
+mkdir -p ios/DerivedData
+xcrun swiftc -D DEBUG -D USB_SESSION_TEST ios/OpenMente/WiredSession.swift scripts/test-wired.swift -o ios/DerivedData/test-wired
+ios/DerivedData/test-wired
+```
