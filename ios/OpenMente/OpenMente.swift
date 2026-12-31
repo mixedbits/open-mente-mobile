@@ -41,6 +41,9 @@ struct UpNext: View {
     @State private var path: [Lesson] = []
 
     var body: some View {
+        #if DEBUG && USB_CHANNEL && !targetEnvironment(simulator)
+        if CommandLine.arguments.contains("-wiredPreview") { WiredReader() } else { home }
+        #else
         #if DEBUG && targetEnvironment(simulator) && LOCAL_CHANNEL
         let active = library != nil || preview != nil
         Group {
@@ -64,6 +67,7 @@ struct UpNext: View {
         }
         #else
         home
+        #endif
         #endif
     }
 
