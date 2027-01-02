@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenMente iOS Simulator"
+  short_description: "Test local OpenMente lessons on the iOS Simulator"
+  default_prompt: "Use $openmente-ios-simulator to test the local OpenMente demo and verify lesson rendering."

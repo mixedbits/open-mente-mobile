@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenMente Android Emulator"
+  short_description: "Test local OpenMente lessons on the Android Emulator"
+  default_prompt: "Use $openmente-android-emulator to test the local OpenMente demo and verify lesson rendering."

@@ -2,6 +2,10 @@
 
 Open a local sample class, read a lesson and reveal an explanation. Run the Debug scheme in [Xcode](ios/OpenMente.xcodeproj) or follow the [Android instructions](android/README.md). The sample classes work without a server.
 
+## Local testing skills
+
+On an Apple silicon Mac, use the [iOS Simulator skill](.agents/skills/openmente-ios-simulator/SKILL.md) or the [Android Emulator skill](.agents/skills/openmente-android-emulator/SKILL.md) to build the debug app and test lesson transfers with disposable data. In Codex, invoke `$openmente-ios-simulator` or `$openmente-android-emulator` from this checkout.
+
 ## Check a local relay
 
 1. Clone [MenteRelay](https://github.com/mixedbits/mente-relay) alongside this repository. Run `npm ci` and `npm run dev` there with Node 24, Rust and OpenSSL 3. Wait for the listening message.
